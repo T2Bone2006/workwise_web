@@ -6,6 +6,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 export type TenantListItem = {
   id: string;
   name: string;
+  /** settings.test_business — the same flag the website tracker hides. */
+  isTest: boolean;
 };
 
 export async function listTenantsForViewAs(): Promise<{
@@ -17,7 +19,7 @@ export async function listTenantsForViewAs(): Promise<{
     const admin = createAdminClient();
     const { data, error } = await admin
       .from('tenants')
-      .select('id, name')
+      .select('id, name, settings')
       .order('name', { ascending: true });
 
     if (error) {
@@ -28,6 +30,8 @@ export async function listTenantsForViewAs(): Promise<{
       tenants: (data ?? []).map((t) => ({
         id: t.id as string,
         name: ((t.name as string | null)?.trim() || 'Unnamed tenant') as string,
+        isTest:
+          (t.settings as { test_business?: unknown } | null)?.test_business === true,
       })),
     };
   } catch (err) {

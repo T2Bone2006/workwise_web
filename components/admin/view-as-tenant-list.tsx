@@ -12,13 +12,17 @@ export function ViewAsTenantList({ tenants }: { tenants: TenantListItem[] }) {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const [showTests, setShowTests] = useState(false);
+  const hiddenTests = tenants.filter((t) => t.isTest).length;
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return tenants;
-    return tenants.filter(
+    const visible = showTests ? tenants : tenants.filter((t) => !t.isTest);
+    if (!q) return visible;
+    return visible.filter(
       (t) => t.name.toLowerCase().includes(q) || t.id.toLowerCase().includes(q)
     );
-  }, [tenants, query]);
+  }, [tenants, query, showTests]);
 
   const startViewAs = (tenantId: string) => {
     setError(null);
@@ -60,6 +64,21 @@ export function ViewAsTenantList({ tenants }: { tenants: TenantListItem[] }) {
         />
       </div>
 
+      {hiddenTests > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {showTests
+            ? 'Showing test businesses. '
+            : `${hiddenTests} test ${hiddenTests === 1 ? 'business' : 'businesses'} hidden. `}
+          <button
+            type="button"
+            className="underline underline-offset-2"
+            onClick={() => setShowTests((v) => !v)}
+          >
+            {showTests ? 'Hide them' : 'Show them'}
+          </button>
+        </p>
+      ) : null}
+
       {error && (
         <p className="text-sm text-destructive" role="alert">
           {error}
@@ -80,7 +99,14 @@ export function ViewAsTenantList({ tenants }: { tenants: TenantListItem[] }) {
                 className="flex items-center justify-between gap-4 px-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{tenant.name}</p>
+                  <p className="truncate font-medium">
+                    {tenant.name}
+                    {tenant.isTest ? (
+                      <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
+                        Test
+                      </span>
+                    ) : null}
+                  </p>
                   <p className="truncate text-xs text-muted-foreground">{tenant.id}</p>
                 </div>
                 <Button
